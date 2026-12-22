@@ -1,0 +1,15 @@
+import {Client} from "@modelcontextprotocol/sdk/client/index.js";
+import {StreamableHTTPClientTransport} from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import assert from "node:assert/strict";
+const c=new Client({name:"cp-release",version:"1"});
+await c.connect(new StreamableHTTPClientTransport(new URL("/mcp",process.argv[2])));
+console.log((await c.listTools()).tools.map(t=>t.name));
+const call=async(name,args)=>(await c.callTool({name,arguments:args})).structuredContent;
+const args={field:"Physical Education",language:"Chinese",degree:"Bachelor",intake:"2027 Fall"};
+const p=(await call("search_china_programs",args)).programs[0];
+console.log(p?.name,p?.deadline,p?.continueUrl);
+assert.equal(p.tuitionCny,25000);
+assert.equal((await call("check_official_requirements",{id:p.id})).programs[0].livingCny,null);
+assert.equal((await call("evaluate_admission_fit",{id:p.id,annualBudgetCny:30000})).checks.tuitionPlusLiving,"unknown");
+assert.equal((await call("search_china_programs",{...args,language:"English"})).programs.length,0);
+await c.close();
